@@ -1,0 +1,104 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nginx-config
+  namespace: {{ .Release.Namespace }}
+data:
+  nginx.conf: |
+    server {
+        listen {{ .Values.nginx.containerPort }};
+        server_name _;
+
+        location / {
+            root /usr/share/nginx/html;
+            index index.html;
+        }
+
+        location /api/message {
+            proxy_pass http://python-backend:{{ .Values.python.service.port }};
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header Connection "close";
+        }
+
+        location /api/info {
+            proxy_pass http://python-backend:{{ .Values.python.service.port }};
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header Connection "close";
+        }
+
+        location /api/compute {
+            proxy_pass http://python-backend:{{ .Values.python.service.port }};
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header Connection "close";
+            proxy_read_timeout 60s;
+        }
+
+        location /health {
+            proxy_pass http://python-backend:{{ .Values.python.service.port }};
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header Connection "close";
+        }
+    }
+  index.html: |
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Kubernetes Two-Tier Web Application (lkt18y)</title>
+        <style>
+            body { font-family: Arial, sans-serif; max-width: 720px; margin: 40px auto; padding: 0 20px; background: #f5f7fa; color: #222; }
+            .card { background: #fff; border-radius: 10px; padding: 24px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08); }
+            h1 { margin-top: 0; color: #1f4e79; }
+            .controls { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0; align-items: center; }
+            button { background: #1f4e79; color: #fff; border: none; padding: 10px 16px; border-radius: 6px; cursor: pointer; font-size: 14px; }
+            button:hover { background: #163a59; }
+            input[type="number"] { width: 60px; padding: 8px; border: 1px solid #ccc; border-radius: 6px; }
+            pre { background: #1e1e1e; color: #d4d4d4; padding: 16px; border-radius: 8px; overflow-x: auto; min-height: 80px; }
+            .links { margin-top: 16px; font-size: 14px; }
+            .links a { margin-right: 14px; color: #1f4e79; }
+        </style>
+    </head>
+    <body>
+        <div class="card">
+            <h1>Kubernetes Two-Tier Web Application (lkt18y) - v2</h1>
+            <p>Nginx Reverse Proxy Frontend + Python Flask Backend (Helm)</p>
+            <div class="controls">
+                <button onclick="callEndpoint('/api/message')">Get Message (/api/message)</button>
+                <button onclick="callEndpoint('/api/info')">Get Backend Info (/api/info)</button>
+                <label>Seconds: <input id="seconds" type="number" min="1" max="15" value="3"></label>
+                <button onclick="callCompute()">Run Compute (/api/compute)</button>
+            </div>
+            <h3>Backend Response:</h3>
+            <pre id="output">Click a button above to query the Python backend...</pre>
+            <div class="links">
+                Direct API links:
+                <a href="/api/message" target="_blank">/api/message</a>
+                <a href="/api/info" target="_blank">/api/info</a>
+                <a href="/api/compute?seconds=3" target="_blank">/api/compute?seconds=3</a>
+                <a href="/health" target="_blank">/health</a>
+            </div>
+        </div>
+        <script>
+            async function callEndpoint(url) {
+                const output = document.getElementById("output");
+                output.textContent = "Loading " + url + " ...";
+                try {
+                    const response = await fetch(url);
+                    const data = await response.json();
+                    output.textContent = JSON.stringify(data, null, 2);
+                } catch (err) {
+                    output.textContent = "Error: " + err;
+                }
+            }
+            function callCompute() {
+                const seconds = document.getElementById("seconds").value || 3;
+                callEndpoint("/api/compute?seconds=" + encodeURIComponent(seconds));
+            }
+        </script>
+    </body>
+    </html>

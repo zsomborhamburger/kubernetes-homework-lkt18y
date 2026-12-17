@@ -1,0 +1,6 @@
+apiVersion: v2
+name: lkt18yhw
+description: Two-tier Nginx + Python web application with Load Generator and HPA (lkt18y)
+type: application
+version: 0.1.0
+appVersion: "1.0"

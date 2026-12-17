@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: load-generator-config
+  namespace: lkt18y
+data:
+  BACKEND_URL: "http://python-backend:8080"
+  REQUEST_INTERVAL: "5"
+  COMPUTE_DURATION: "3"
+  CONCURRENT_REQUESTS: "2"
